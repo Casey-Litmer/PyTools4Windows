@@ -1,0 +1,42 @@
+Menu:
+    id: main_menu
+    name: "Edit Path"
+
+    Item:
+        key: "u"
+        message: "Edit user PATH"
+        func: path_menu("user")
+    
+    Item:
+        key: "s"
+        message: "Edit system PATH"
+        func: path_menu("sys")
+
+
+Menu:
+    id: path_menu
+    #arg_to: dynamic_wrapper(change_name)
+
+    Item:
+        key: "p"
+        message: "Show PATH"
+
+        func: get_path(result.MODE)
+        func: show_path(result.PATH)
+
+    Item:
+        key: "r"
+        message: "Remove path from PATH"
+
+        func: get_path(result.MODE)
+        func: edit_list(result.PATH, Menu.kwargs(name= "Remove Paths:"))
+        func: set_path(result, result.MODE)
+
+    Item:
+        key: "a"
+        message: "Add paths to PATH"
+
+        func: get_path(result.MODE)
+        func: add_paths()
+        func: list_union(result[1].PATH, result[2].NEW_PATHS)
+        func: set_path(result, result.MODE)

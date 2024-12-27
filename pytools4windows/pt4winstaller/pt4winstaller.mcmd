@@ -1,0 +1,19 @@
+
+Menu:
+    id: main_menu
+    name: "Install pytools4windows"
+    end_to: Menu.exit_to
+
+    Item:
+        key: 'x'
+        message: "Install"
+
+        func: get_install_location()
+        func: choose_installs(result[-1].OUTPATH)
+        func: batch_list(result[-1].INSTALLS, result.OUTPATH)
+
+        func: yesno_ver(Menu.kwargs(name = "Add to PATH?", exit_message = "no"))
+        func: f_switch(result, [f_end, add_paths_to_PATH])(result[-2].EXE_PATHS)
+
+        func: yesno_ver(Menu.kwargs(name = "Open PyTools4Windows Folder?", exit_message = "no"))
+        func: f_switch(result, [f_end, open_dir])({"outpath":result.OUTPATH}, "outpath")

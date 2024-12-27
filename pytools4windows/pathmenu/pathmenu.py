@@ -1,6 +1,16 @@
 from menucmd import Menu, edit_list, dynamic_wrapper
+from menucmd.dsl import build_menus
 from macrolibs.typemacros import list_union
+from macrolibs.filemacros import get_script_dir
 import os, winreg as reg, ctypes
+
+#HINT: do it this way
+#from .script import hello
+#hello()
+
+
+#Get script run location
+DIR = os.path.abspath(get_script_dir())
 
 
 #Registry locations
@@ -13,6 +23,7 @@ MODES = {
 result = Menu.result
 
 def main():
+    """""
     main_menu = Menu(name = "Edit PATH")
     path_menu = Menu(arg_to = dynamic_wrapper(change_name))
 
@@ -41,6 +52,9 @@ def main():
     )
 
     main_menu()
+    """""
+    menus = build_menus(os.path.join(DIR, "pathmenu.mcmd"))
+    menus.main_menu()
 
 
 #main_menu arg_to changes name based on mode
