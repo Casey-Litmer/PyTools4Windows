@@ -23,36 +23,6 @@ MODES = {
 result = Menu.result
 
 def main():
-    """""
-    main_menu = Menu(name = "Edit PATH")
-    path_menu = Menu(arg_to = dynamic_wrapper(change_name))
-
-
-    main_menu.append(
-        ("u", "Edit user PATH", (path_menu, "user")),
-        ("s", "Edit system PATH", (path_menu, "sys")),
-        #("n", "Edit session PATH", (path_menu, "sesh")),      #Devs, let me know if this is a useful feature, then I will add it
-    )
-
-    path_menu.append(
-        ("p", "Show PATH", (
-            get_path, result.MODE,
-            show_path, result.PATH
-        )),
-        ("r", "Remove path from PATH", (
-            get_path, result.MODE,
-            edit_list, (result.PATH, Menu.kwargs(name= "Remove Paths:")),
-            set_path, (result, result.MODE)
-        )),
-        ("a", "Add paths to PATH", (
-            get_path, result.MODE, add_paths, (),
-            list_union, (result[1].PATH, result[2].NEW_PATHS),
-            set_path, (result, result.MODE)
-        ))
-    )
-
-    main_menu()
-    """""
     menus = build_menus(os.path.join(DIR, "pathmenu.mcmd"))
     menus.main_menu()
 
