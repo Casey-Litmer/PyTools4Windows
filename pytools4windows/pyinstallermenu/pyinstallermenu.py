@@ -94,7 +94,8 @@ def installer(exe_path: str, exe_name: str, script_path: str, dependencies: list
     print(f"Compiling {exe_name}...")
 
     #Copy Dependencies
-    os.mkdir(exe_path)
+    os.makedirs(exe_path, exist_ok = True)
+
     for src, dest in dependencies:
         if not os.path.exists(new_dir := os.path.split(dest)[0]):
             os.mkdir(new_dir)
@@ -170,6 +171,7 @@ def change_dir(config: dict, key: str) -> None:
 
 def open_dir(config: dict, key: str) -> None:
     """key = 'cwd' to open working directory, 'outpath' to open output directory"""
+    print(config[key])
     sp.run(["explorer", config[key]])
 
 
