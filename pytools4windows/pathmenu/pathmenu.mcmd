@@ -15,7 +15,7 @@ Menu:
 
 Menu:
     id: path_menu
-    #arg_to: dynamic_wrapper(change_name)
+    arg_to: dynamic_wrapper(change_name)
 
     Item:
         key: "p"
