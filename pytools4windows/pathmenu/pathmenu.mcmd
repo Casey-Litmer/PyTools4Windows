@@ -1,3 +1,13 @@
+Colors:
+    name: C.LIGHT_GRAY + C.BOLD + C.UNDERLINE
+    message: C.LIGHT_GRAY + C.BOLD + C.ITALIC
+    dash: C.LIGHT_GRAY
+
+ExitColors:
+    key: C.RED + C.BOLD
+    message: C.LIGHT_GRAY + C.BOLD + C.ITALIC
+    dash: C.LIGHT_GRAY
+
 Menu:
     id: main_menu
     name: "Edit Path"
@@ -5,13 +15,17 @@ Menu:
     Item:
         key: "u"
         message: "Edit user PATH"
-        func: path_menu("user")
-    
+        func: open_menu(path_menu, "user")
+
+        Colors:
+            key: C.GREEN + C.BOLD
     Item:
         key: "s"
         message: "Edit system PATH"
-        func: path_menu("sys")
+        func: open_menu(path_menu, "sys")
 
+        Colors:
+            key: C.CYAN + C.BOLD
 
 Menu:
     id: path_menu
@@ -20,22 +34,17 @@ Menu:
     Item:
         key: "p"
         message: "Show PATH"
-
         func: get_path(result.MODE)
         func: show_path(result.PATH)
-
     Item:
         key: "r"
         message: "Remove path from PATH"
-
         func: get_path(result.MODE)
-        func: edit_list(result.PATH, Menu.kwargs(name= "Remove Paths:"))
+        func: edit_list(result.PATH, Menu.kwargs(name="Remove Paths:", colors=list_colors, exit_colors=list_exit_colors))
         func: set_path(result, result.MODE)
-
     Item:
         key: "a"
         message: "Add paths to PATH"
-
         func: get_path(result.MODE)
         func: add_paths()
         func: list_union(result[1].PATH, result[2].NEW_PATHS)

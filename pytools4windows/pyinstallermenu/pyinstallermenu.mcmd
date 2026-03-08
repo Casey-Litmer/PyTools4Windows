@@ -1,0 +1,91 @@
+Colors:
+    name: TEXT_COLOR + C.BOLD + C.ITALIC + C.UNDERLINE
+    key: DEFAULT_COLOR
+    message: TEXT_COLOR + C.ITALIC
+    dash: DEFAULT_COLOR
+
+ExitColors:
+    key: ERROR_COLOR + C.BOLD
+    message: TEXT_COLOR + C.ITALIC
+    dash: DEFAULT_COLOR
+
+Menu:
+    id: main_menu
+    name: "PyInstaller Menu"
+    arg_to: get_config
+
+    Item:
+        key: '#'
+        message: 'History'
+        func: get_command_history(result.CONFIG)
+        func: installer(result.CONFIG, result.COMMAND)
+
+        Colors:
+            key: HISTORY_COLOR
+    Item:
+        key: 'b'
+        message: "Batch a Script"
+        func: open_menu(batch_menu, result.CONFIG)
+    Item:
+        key: 's'
+        message: "Settings"
+        func: open_menu(settings_menu, result.CONFIG)
+
+        Colors:
+            key: SETTINGS_COLOR
+    Item:
+        key: 'w'
+        message: "Open Working Directory"
+        func: open_dir(result.CONFIG, "cwd")
+    Item:
+        key: 'd'
+        message: "Open Output Directory"
+        func: open_dir(result.CONFIG, "outpath")
+
+Menu:
+    id: settings_menu
+    name: "Settings"
+    arg_to: show_settings
+    exit_to: to_menu(main_menu)
+
+    Colors:
+        key: SETTINGS_COLOR
+
+    Item:
+        key: 'w'
+        message: "Change Working Directory"
+        func: change_dir(result.CONFIG, "cwd")
+        func: save_config(result.CONFIG)
+    Item:
+        key: 'd'
+        message: "Change Output Directory"
+        func: change_dir(result.CONFIG, "outpath")
+        func: save_config(result.CONFIG)
+    Item:
+        key: 'h'
+        message: 'Change Max History Length'
+        func: change_history_length(result.CONFIG)
+        func: save_config(result.CONFIG)
+
+Menu:
+    id: batch_menu
+    name: "Batch"
+    exit_to: to_menu(main_menu)
+    escape_to: Menu.exit_to
+    end_to: Menu.exit_to
+
+    Item:
+        key: 'b'
+        message: "Batch"
+        func: input_script_path(result.CONFIG)
+        func: input_exe_name(result.CONFIG)
+        func: save_config(result.CONFIG)
+        func: installer(result.CONFIG)
+    Item:
+        key: 'd'
+        message: "Batch with dependencies"
+        func: input_script_path(result.CONFIG)
+        func: input_exe_name(result.CONFIG)
+        func: include_dependencies(result.CONFIG)
+        func: save_config(result.CONFIG)
+        func: installer(result.CONFIG)

@@ -1,2 +1,1 @@
-from .pathmenu import *
-from .script import *
+from .main import *

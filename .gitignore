@@ -1,4 +1,4 @@
-# Ignore files 
+# Ignore files
 
 commandmenu_config.json
 
@@ -14,3 +14,6 @@ dist
 
 */SaveWindows
 */moviepymenu
+
+*/__pycache__
+.env

@@ -1,14 +1,12 @@
 Menu:
     id: main_menu
     name: "Commands"
-
     arg_to: dynamic_wrapper(dyn_arg_to)
 
     Item:
         key: '$'
         message: "Settings"
         func: settings_menu()
-
     Item:
         key: '#'
         message: "Memory"
@@ -16,11 +14,9 @@ Menu:
 
     #Other items appended via arg_to (see docstring)
 
-
 Menu:
     id: settings_menu
     name: "Settings"
-
     exit_to: B(main_menu, [])
     end_to: Menu.exit_to
 
@@ -28,12 +24,10 @@ Menu:
         key: 'i'
         message: "Include Commands"
         func: inc_commands()
-
     Item:
         key: 'x'
         message: "Exclude Commands"
         func: exc_commands()
-
     Item:
         key: 'm'
         message: "Change Memory Length"
@@ -44,6 +38,5 @@ Menu:
 Menu:
     id: memory_menu
     name: "Memory"
-
     exit_to: B(main_menu, [])
     end_to: Menu.exit_to
