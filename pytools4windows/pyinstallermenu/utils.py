@@ -1,84 +1,94 @@
-import subprocess as sp, os, sys
-from dataclasses import asdict
-from menucmd import Menu, Colors as C, ItemColors
-from menucmd.builtins import choose_item
-from macrolibs.filemacros import full_walk, open_json, save_json, get_script_dir
-from macrolibs.typemacros import list_union
-from typing import Optional
-from ._types import *
+import subprocess as sp, os
+from shutil import rmtree
+from dataclasses import dataclass
+from menucmd import Menu, Colors as C
+from menucmd.cfgutil import HistoryData, DirectoryData, MenuConfig, ConfigColors
+from macrolibs.filemacros import full_walk, get_script_dir
 
-
-#Get script run location and config path
-DIR = get_script_dir()
-CONFIG_PATH = os.path.join(os.path.abspath(DIR), "config.json")
-DEFAULT_CONFIG = asdict(SaveData(
-    outpath=os.getcwd(), 
-    cwd=os.getcwd(), 
-    history_length=6,
-    command_history=[]
-))
-
+# Colors
 TEXT_COLOR = C.LIGHT_GRAY
 DEFAULT_COLOR = C.LIGHT_GREEN + C.BOLD
 ERROR_COLOR = C.RED
-SETTINGS_COLOR = C.LIGHT_PURPLE + C.BOLD
 HISTORY_COLOR = C.CYAN + C.BOLD
+
+#==================================================================================
+# CFG
+#==================================================================================
+@dataclass
+class AppConfig(HistoryData, DirectoryData):
+    pass
+
+cwd = os.getcwd()
+
+cfg = MenuConfig(
+    config_path = os.path.join(get_script_dir(), "config.json"),
+    default_config = AppConfig(
+        dirs = {
+            "cwd": ("w", cwd),
+            "outpath": ("d", cwd),
+        }
+    ),
+    colors = ConfigColors(
+        settings_color = C.YELLOW + C.BOLD,
+        history_color = HISTORY_COLOR
+    )
+)
 
 #==================================================================================
 # User Input
 #================================================================================== 
+def input_script_path(config: AppConfig):
+    """Input .py entrypoint or .spec file.  Returns full path of file."""
+    entry_file_path = ""
 
-def input_script_path(config: SaveData):
     while True:
         # Get file path (relative or absolute)
-        py_file_path = input(f"{DEFAULT_COLOR}Python File Path:{C.END} ").strip()
+        entry_file_path = input(f"{DEFAULT_COLOR}Python or Spec File Path:{C.END} ").strip()
 
         # Break if empty
-        if not py_file_path:
+        if not entry_file_path:
             return Menu.escape
         
-        if not py_file_path.endswith('.py'):
-            print(f"{ERROR_COLOR}'{py_file_path}' is not a python script.{C.END}")
+        if not entry_file_path.endswith('.py') and not entry_file_path.endswith('.spec'):
+            print(f"{ERROR_COLOR}'{entry_file_path}' is not a python script or spec file.{C.END}")
             continue
             
         # Convert to absolute path
-        full_path = os.path.join(config.cwd, py_file_path)
-        py_file_path = full_path if os.path.exists(full_path) else py_file_path
+        full_path = os.path.join(config.dirs["cwd"][1], entry_file_path)
+        entry_file_path = full_path if os.path.exists(full_path) else entry_file_path
 
-        if not os.path.exists(py_file_path):
-            print(f"{ERROR_COLOR}Path '{py_file_path}' does not exist.{C.END}")
+        if not os.path.exists(entry_file_path):
+            print(f"{ERROR_COLOR}Path '{entry_file_path}' does not exist.{C.END}")
             continue
         break
 
-    # Append absolute path and current settings outpath
-    config.command_history.append(CommandData(
-        py_file_path = py_file_path,
-        outpath = config.outpath
-    ))
-    
+    return entry_file_path
 
-def input_exe_name(config: SaveData):
-    """Input exe name"""
-    py_file_path = config.command_history[-1].py_file_path 
+#==================================================================================
+def input_exe_name(entry_file_path: str):
+    """Input exe name and default to entrypoint file name if empty."""
 
+    print(os.path.basename(entry_file_path))
     #Get exe name
     print(f"{TEXT_COLOR + C.ITALIC}(leave empty to use name of .py file){C.END}")
     exe_name = input(f"{DEFAULT_COLOR}Exe Name:{C.END} ")
     exe_name = exe_name[:-4] if exe_name.endswith('.exe') else exe_name
 
     # Use python script name if empty
-    exe_name = exe_name if exe_name else os.path.basename(py_file_path)[:-3] #type: ignore
+    extension_len = 3 if entry_file_path.endswith('.py') else 5
+    exe_name = exe_name if exe_name else os.path.basename(entry_file_path)[:-extension_len]
 
-    config.command_history[-1].exe_name = exe_name
+    return exe_name
+    #config.command_history[-1].exe_name = exe_name
 
-
-def include_dependencies(config: SaveData):
+#==================================================================================
+def include_dependencies(entry_file_path: str) -> list[str]:
     """Choose dependencies to add"""
-    script_path = config.command_history[-1].py_file_path
-    script_dir = os.path.dirname(script_path) #type: ignore
-    dependencies = config.command_history[-1].dependencies
+    script_dir = os.path.dirname(entry_file_path)
+    dependencies = []
+    #dependencies = config.history[0]["dependencies"]
 
-    #User input for dependencies
+    # User input for dependencies
     while dep := input(f"{DEFAULT_COLOR}Include Dependency:{C.END} ").strip():
         # Break if empty
         if not dep:
@@ -95,34 +105,46 @@ def include_dependencies(config: SaveData):
 
         dependencies.append(full_path)
 
-    # Add Dependencies (absolute paths)
-    config.command_history[-1].dependencies = dependencies
+    return dependencies
 
+#==================================================================================
+def make_command(config: AppConfig, entry_file_path: str, exe_name: str, dependencies: list[str] = []) -> dict:
+    """Packs information into format for installer and history items"""
+    return {
+        "entry_file_path": entry_file_path,
+        "exe_name": exe_name,
+        "dependencies": dependencies,
+        "cwd": config.dirs["cwd"][1],
+        "outpath": config.dirs["outpath"][1]
+    }
 
-def installer(config: SaveData, command: Optional[CommandData] = None):
-    outpath = command.outpath if command else config.outpath
-    exe_name = command.exe_name if command else config.command_history[-1].exe_name
-    py_file_path = command.py_file_path if command else config.command_history[-1].py_file_path
-    dependencies = command.dependencies if command else config.command_history[-1].dependencies
+#==================================================================================
+def installer(command: dict):
+    """Create exe"""
+    entry_file_path = command["entry_file_path"]
+    exe_name = command["exe_name"]
+    dependencies = command["dependencies"]
+    cwd = command["cwd"]
+    outpath = command["outpath"]
 
     # Return if pyinstaller is not installed
     if not check_pyinstaller():
         return Menu.escape
     
-    for path in { outpath, py_file_path }:
-        if not os.path.exists(path): #type: ignore
+    for path in { outpath, entry_file_path }:
+        if not os.path.exists(path):
             print(f"{ERROR_COLOR}Path '{path}' does not exist.{C.END}")
             return Menu.escape
         
     print(f"Compiling {exe_name}...")
-    exe_path = os.path.join(outpath, exe_name) #type: ignore
+    exe_path = os.path.join(outpath, exe_name) 
 
     # Make out_dir
     os.makedirs(exe_path, exist_ok = True)
 
-    script_dir = os.path.dirname(py_file_path) #type: ignore
+    script_dir = os.path.dirname(entry_file_path) 
 
-    #Copy Dependencies (calculate destination based on script_dir/outpath)
+    # Copy Dependencies (calculate destination based on script_dir/outpath)
     for dep_path in dependencies:
         # Escape on path not exist
         if not os.path.exists(dep_path):
@@ -144,90 +166,37 @@ def installer(config: SaveData, command: Optional[CommandData] = None):
             r = sp.run(["copy", path, dest], check=True, capture_output=True, text=True, shell=True)
             print(r.stdout.strip("\n"))
     
-    #Run
-    line = ["--distpath", exe_path, "--workpath", os.path.join(exe_path, "build"), "--specpath", exe_path]
-    r = sp.run(["pyinstaller", *line, f"--name={exe_name}", "--onefile", "--console", py_file_path], #type: ignore
-           check=True, capture_output=True, text=True) #type: ignore
-    
+    # Run on py file
+    if entry_file_path.endswith('.py'):
+        line = ["--distpath", exe_path, "--workpath", os.path.join(cwd, "build"), "--specpath", exe_path]
+        r = sp.run(["pyinstaller", *line, f"--name={exe_name}", "--onefile", "--console", entry_file_path],
+            check=True, capture_output=True, text=True)
+        
+    # Run on spec file
+    elif entry_file_path.endswith('.spec'):
+        line = ["--distpath", exe_path, "--workpath", os.path.join(exe_path, "build")]
+        r = sp.run(["pyinstaller", *line, entry_file_path],
+            check=True, capture_output=True, text=True) 
+        
+        # Remove build folder
+        rmtree(os.path.join(exe_path, "build"))
+        
+        # Rename output exe to match exe_name inside the dist folder
+        spec_stem = os.path.splitext(os.path.basename(entry_file_path))[0]
+        built_exe = os.path.join(exe_path, spec_stem + ".exe")
+        final_exe = os.path.join(exe_path, f"{exe_name}.exe")
+
+        if os.path.exists(built_exe) and built_exe != final_exe:
+            os.replace(built_exe, final_exe)
+
     print(r.stdout); print(r.stderr)
-
-#==================================================================================
-# arg_to
-#==================================================================================
-
-# main_menu
-def get_config(config: Optional[SaveData] = None) -> SaveData:
-    """Load config on first menu"""
-    if not config:
-        json = open_json(CONFIG_PATH, DEFAULT_CONFIG)
-        json["command_history"] = list(map(
-            lambda x: CommandData(**x), json["command_history"]))   
-        config = SaveData(**json)
-    return config
-
-
-# settings_menu
-def show_settings(config: SaveData) -> SaveData:
-    """Takes config struct, prints directories and returns struct."""
-    print('\n')
-    print(f"{SETTINGS_COLOR}Working Directory:{C.END} {config.cwd}")
-    print(f"{SETTINGS_COLOR}Output Directory:{C.END} {config.outpath}")
-    print(f"{SETTINGS_COLOR}Max History Length:{C.END} {config.history_length}")
-    return config
-
-#==================================================================================
-# Util
-#==================================================================================
-
-def save_config(config: SaveData):
-    """Save updates to config"""
-    config.command_history = list_union([config.command_history], compare_as=asdict)
-    config.command_history = config.command_history[:config.history_length]
-    save_json(asdict(config), CONFIG_PATH)
-
-
-def change_dir(config: SaveData, key: str):
-    """
-    Update config paths.  
-    Takes the config struct and stores the user input into the corresponding key.
-    """
-    # Get new dir
-    print(f"{TEXT_COLOR + C.ITALIC}('cwd' for current directory){C.END}")
-    new_dir = input(SETTINGS_COLOR + {"cwd":"Working Directory: ", "outpath":"Output Directory: "}[key] + C.END).strip()
     
-    # Return on empty
-    if not new_dir:
-        return
-    
-    # Substitute cwd
-    new_dir = os.getcwd() if new_dir == "cwd" else new_dir
-
-    # Update config
-    match key:
-        case "cwd":
-            config.cwd = new_dir
-        case "outpath":
-            config.outpath = new_dir
-        case _:
-            raise KeyError(f"{key} does not exist on SaveData")
-
-
-def change_history_length(config: SaveData):
-    while new_length := input(f"{SETTINGS_COLOR}New Length:{C.END} "):
-        if not new_length.strip():
-            return
-        if not new_length.strip().isdigit():
-            print(f"{ERROR_COLOR}{new_length} is not a postive number.{C.END}")
-            continue
-        config.history_length = int(new_length)
-        break
-    
-
-def open_dir(config: SaveData, key: str) -> None:
+#==================================================================================
+def open_dir(config: AppConfig, key: str) -> None:
     """Opens directory in explorer"""
-    sp.run(["explorer", asdict(config)[key]])
+    sp.run(["explorer", config.dirs[key][1]])
 
-
+#==================================================================================
 def check_pyinstaller():
     """Checks if pyinstaller is installed and installs it if not."""
     try:
@@ -237,26 +206,11 @@ def check_pyinstaller():
         print(f"{TEXT_COLOR}PyInstaller not found. Please install it with pip install pyinstaller{C.END}")
         return False
 
-
-def get_command_history(config: SaveData) -> str | object:
-    """Lists command history.  Escapes if empty."""
-    command_history = config.command_history
-
-    # Escape if empty
-    if not len(command_history):
-        print(f"{ERROR_COLOR + C.BLINK}Command History is Empty.{C.END}")
-        return Menu.escape
-
-    # display_as
-    def join_command(command):
-        return f"\n{HISTORY_COLOR+C.BOLD}Script:{C.END} {command.py_file_path}" \
-        + f"\n{HISTORY_COLOR+C.BOLD}Exe Name:{C.END} {command.exe_name}.exe" \
-        + f"\n{HISTORY_COLOR+C.BOLD}Destination:{C.END} {command.outpath}" \
-        + f"\n{HISTORY_COLOR+C.BOLD}Dependencies:{C.END} {('\n'+' '*14).join(command.dependencies)}" 
+#==================================================================================
+def print_history_item(command: dict[str, str]) -> str:
+    """display_as for history menu list"""
+    return f"\n{HISTORY_COLOR+C.BOLD}Script:{C.END} {command["entry_file_path"]}" \
+        + f"\n{HISTORY_COLOR+C.BOLD}Exe Name:{C.END} {command["exe_name"]}.exe" \
+        + f"\n{HISTORY_COLOR+C.BOLD}Destination:{C.END} {command["outpath"]}" \
+        + f"\n{HISTORY_COLOR+C.BOLD}Dependencies:{C.END} {('\n'+' '*14).join(command["dependencies"])}" 
             
-    # Choose command
-    return choose_item(
-        command_history, 
-        exit_val=Menu.escape, 
-        display_as=join_command
-    )

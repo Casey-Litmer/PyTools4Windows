@@ -12,27 +12,14 @@ ExitColors:
 Menu:
     id: main_menu
     name: "PyInstaller Menu"
-    arg_to: get_config
+    arg_to: cfg.get_config()
 
-    Item:
-        key: '#'
-        message: 'History'
-        func: get_command_history(result.CONFIG)
-        func: installer(result.CONFIG, result.COMMAND)
-
-        Colors:
-            key: HISTORY_COLOR
+    Item: cfg.history_item(callback = installer, display_as = print_history_item)
+    Item: cfg.settings_item()
     Item:
         key: 'b'
         message: "Batch a Script"
         func: open_menu(batch_menu, result.CONFIG)
-    Item:
-        key: 's'
-        message: "Settings"
-        func: open_menu(settings_menu, result.CONFIG)
-
-        Colors:
-            key: SETTINGS_COLOR
     Item:
         key: 'w'
         message: "Open Working Directory"
@@ -41,31 +28,6 @@ Menu:
         key: 'd'
         message: "Open Output Directory"
         func: open_dir(result.CONFIG, "outpath")
-
-Menu:
-    id: settings_menu
-    name: "Settings"
-    arg_to: show_settings
-    exit_to: to_menu(main_menu)
-
-    Colors:
-        key: SETTINGS_COLOR
-
-    Item:
-        key: 'w'
-        message: "Change Working Directory"
-        func: change_dir(result.CONFIG, "cwd")
-        func: save_config(result.CONFIG)
-    Item:
-        key: 'd'
-        message: "Change Output Directory"
-        func: change_dir(result.CONFIG, "outpath")
-        func: save_config(result.CONFIG)
-    Item:
-        key: 'h'
-        message: 'Change Max History Length'
-        func: change_history_length(result.CONFIG)
-        func: save_config(result.CONFIG)
 
 Menu:
     id: batch_menu
@@ -78,14 +40,18 @@ Menu:
         key: 'b'
         message: "Batch"
         func: input_script_path(result.CONFIG)
-        func: input_exe_name(result.CONFIG)
-        func: save_config(result.CONFIG)
-        func: installer(result.CONFIG)
+        func: input_exe_name(result.ENTRY_FILE_PATH)
+        func: make_command(result.CONFIG, result.ENTRY_FILE_PATH, result.EXE_NAME)
+        func: cfg.add_to_history(result.CONFIG, result.COMMAND)
+        func: cfg.save_config(result.CONFIG)
+        func: installer(result.COMMAND)
     Item:
         key: 'd'
         message: "Batch with dependencies"
         func: input_script_path(result.CONFIG)
-        func: input_exe_name(result.CONFIG)
-        func: include_dependencies(result.CONFIG)
-        func: save_config(result.CONFIG)
-        func: installer(result.CONFIG)
+        func: input_exe_name(result.ENTRY_FILE_PATH)
+        func: include_dependencies(result.ENTRY_FILE_PATH)
+        func: make_command(result.CONFIG, result.ENTRY_FILE_PATH, result[-2].EXE_NAME, result.DEPENDENCIES)
+        func: cfg.add_to_history(result.CONFIG, result.COMMAND)
+        func: cfg.save_config(result.CONFIG)
+        func: installer(result.COMMAND)
