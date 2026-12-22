@@ -35,6 +35,9 @@ main_menu.append(
     Item(
         key = 'w',
         message = 'Open Working Directory',
+        colors = ItemColors(
+            key = C.LIGHT_PURPLE + C.BOLD,
+        ),
         funcs = [
             (open_dir, (result.CONFIG, "cwd",)),
         ]
@@ -42,6 +45,9 @@ main_menu.append(
     Item(
         key = 'd',
         message = 'Open Output Directory',
+        colors = ItemColors(
+            key = C.LIGHT_PURPLE + C.BOLD,
+        ),
         funcs = [
             (open_dir, (result.CONFIG, "outpath",)),
         ]

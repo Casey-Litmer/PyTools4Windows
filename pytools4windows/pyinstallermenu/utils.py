@@ -43,7 +43,7 @@ def input_script_path(config: AppConfig):
 
     while True:
         # Get file path (relative or absolute)
-        entry_file_path = input(f"{DEFAULT_COLOR}Python or Spec File Path:{C.END} ").strip()
+        entry_file_path = input(f"{DEFAULT_COLOR}Python or Spec File Path:{C.END} ").strip("\"'")
 
         # Break if empty
         if not entry_file_path:

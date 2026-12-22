@@ -23,10 +23,14 @@ Menu:
     Item:
         key: 'w'
         message: "Open Working Directory"
+        Colors:
+            key: C.LIGHT_PURPLE + C.BOLD
         func: open_dir(result.CONFIG, "cwd")
     Item:
         key: 'd'
         message: "Open Output Directory"
+        Colors:
+            key: C.LIGHT_PURPLE + C.BOLD
         func: open_dir(result.CONFIG, "outpath")
 
 Menu:

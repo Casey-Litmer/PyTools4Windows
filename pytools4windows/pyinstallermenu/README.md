@@ -23,7 +23,7 @@ List of previously run commands.
 View and change the settings.
 ### [b] Batch menu
 Batch a python script to exe.
-### [w] Open cwd
+### [w] Open Working Directory
 Open the saved working directory in explorer.
 ### [d] Open Output Directory
 Open the saved output directory in explorer
@@ -38,8 +38,7 @@ Batch
 ```
 
 ### [b] Batch
-Asks for the file path of the python script to be compiled.  *(full or relative)*
-Must include .py in name.
+Asks for the file path of the python script or spec to be compiled *(full or relative)*.
 ```commandline
 Python File Path:
 ```
