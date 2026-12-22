@@ -67,8 +67,6 @@ def input_script_path(config: AppConfig):
 #==================================================================================
 def input_exe_name(entry_file_path: str):
     """Input exe name and default to entrypoint file name if empty."""
-
-    print(os.path.basename(entry_file_path))
     #Get exe name
     print(f"{TEXT_COLOR + C.ITALIC}(leave empty to use name of .py file){C.END}")
     exe_name = input(f"{DEFAULT_COLOR}Exe Name:{C.END} ")
@@ -79,7 +77,6 @@ def input_exe_name(entry_file_path: str):
     exe_name = exe_name if exe_name else os.path.basename(entry_file_path)[:-extension_len]
 
     return exe_name
-    #config.command_history[-1].exe_name = exe_name
 
 #==================================================================================
 def include_dependencies(entry_file_path: str) -> list[str]:
@@ -137,10 +134,10 @@ def installer(command: dict):
             return Menu.escape
         
     print(f"Compiling {exe_name}...")
-    exe_path = os.path.join(outpath, exe_name) 
+    exe_folder_path = os.path.join(outpath, exe_name) 
 
     # Make out_dir
-    os.makedirs(exe_path, exist_ok = True)
+    os.makedirs(exe_folder_path, exist_ok = True)
 
     script_dir = os.path.dirname(entry_file_path) 
 
@@ -157,9 +154,9 @@ def installer(command: dict):
             all_paths = full_walk(dep_path)
 
         for path in all_paths:
-            # compute dest path mirroring script_dir structure under exe_path
+            # compute dest path mirroring script_dir structure under exe_folder_path
             rel = os.path.relpath(path, start=script_dir)
-            dest = os.path.join(exe_path, rel)
+            dest = os.path.join(exe_folder_path, rel)
             dest_dir = os.path.dirname(dest)
             if not os.path.exists(dest_dir):
                 os.makedirs(dest_dir, exist_ok=True)
@@ -168,23 +165,23 @@ def installer(command: dict):
     
     # Run on py file
     if entry_file_path.endswith('.py'):
-        line = ["--distpath", exe_path, "--workpath", os.path.join(cwd, "build"), "--specpath", exe_path]
+        line = ["--distpath", exe_folder_path, "--workpath", os.path.join(cwd, "build"), "--specpath", exe_folder_path]
         r = sp.run(["pyinstaller", *line, f"--name={exe_name}", "--onefile", "--console", entry_file_path],
             check=True, capture_output=True, text=True)
         
     # Run on spec file
     elif entry_file_path.endswith('.spec'):
-        line = ["--distpath", exe_path, "--workpath", os.path.join(exe_path, "build")]
+        line = ["--distpath", exe_folder_path, "--workpath", os.path.join(exe_folder_path, "build")]
         r = sp.run(["pyinstaller", *line, entry_file_path],
             check=True, capture_output=True, text=True) 
         
         # Remove build folder
-        rmtree(os.path.join(exe_path, "build"))
+        rmtree(os.path.join(exe_folder_path, "build"))
         
         # Rename output exe to match exe_name inside the dist folder
         spec_stem = os.path.splitext(os.path.basename(entry_file_path))[0]
-        built_exe = os.path.join(exe_path, spec_stem + ".exe")
-        final_exe = os.path.join(exe_path, f"{exe_name}.exe")
+        built_exe = os.path.join(exe_folder_path, spec_stem + ".exe")
+        final_exe = os.path.join(exe_folder_path, f"{exe_name}.exe")
 
         if os.path.exists(built_exe) and built_exe != final_exe:
             os.replace(built_exe, final_exe)
@@ -209,8 +206,9 @@ def check_pyinstaller():
 #==================================================================================
 def print_history_item(command: dict[str, str]) -> str:
     """display_as for history menu list"""
-    return f"\n{HISTORY_COLOR+C.BOLD}Script:{C.END} {command["entry_file_path"]}" \
+    item = f"{C.END}\n{HISTORY_COLOR+C.BOLD}Script:{C.END} {command["entry_file_path"]}" \
         + f"\n{HISTORY_COLOR+C.BOLD}Exe Name:{C.END} {command["exe_name"]}.exe" \
-        + f"\n{HISTORY_COLOR+C.BOLD}Destination:{C.END} {command["outpath"]}" \
-        + f"\n{HISTORY_COLOR+C.BOLD}Dependencies:{C.END} {('\n'+' '*14).join(command["dependencies"])}" 
-            
+        + f"\n{HISTORY_COLOR+C.BOLD}Destination:{C.END} {command["outpath"]}"
+    if len(command["dependencies"]):
+        item += f"\n{HISTORY_COLOR+C.BOLD}Dependencies:{C.END} {('\n'+' '*14).join(command["dependencies"])}" 
+    return item
