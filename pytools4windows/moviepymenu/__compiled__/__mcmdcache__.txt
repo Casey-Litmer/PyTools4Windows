@@ -1,0 +1,49 @@
+Colors:
+    name: TEXT_COLOR + C.BOLD + C.ITALIC + C.UNDERLINE
+    key: DEFAULT_COLOR
+    message: TEXT_COLOR + C.ITALIC
+    dash: C.GREEN + C.BOLD
+
+ExitColors:
+    key: ERROR_COLOR + C.BOLD
+    message: TEXT_COLOR + C.ITALIC
+    dash: DEFAULT_COLOR
+
+Menu:
+    id: main_menu
+    name: "MoviePy Menu"
+    arg_to: cfg.get_config()
+
+    Item: cfg.history_item(callback = run_from_history, display_as = print_history_item)
+    Item: cfg.settings_item()
+    Item:
+        key: "r"
+        message: "image + audio -> mp4"
+        func: input_image_path(result.CONFIG)
+        func: input_audio_path(result.CONFIG)
+        func: input_mp4_name(result.AUDIO_PATH)
+        func: make_command_for_upload_album(result.CONFIG, result[1].IMAGE_PATH, result.AUDIO_PATH, result.MP4_NAME)
+        func: cfg.add_to_history(result.CONFIG, result.COMMAND)
+        func: cfg.save_config(result.CONFIG)
+        func: upload_album(result.COMMAND)
+    Item:
+        key: "m"
+        message: "mp4 -> mp3"
+        func: input_mp4_path(result.CONFIG)
+        func: input_mp3_name(result.MP4_PATH)
+        func: make_command_for_rip_audio(result.CONFIG, result.MP4_PATH, result.MP3_NAME)
+        func: cfg.add_to_history(result.CONFIG, result.COMMAND)
+        func: cfg.save_config(result.CONFIG)
+        func: rip_audio_from_mp4(result.COMMAND)
+    Item:
+        key: 'w'
+        message: "Open Working Directory"
+        Colors:
+            key: C.LIGHT_PURPLE + C.BOLD
+        func: open_dir(result.CONFIG, "cwd")
+    Item:
+        key: 'd'
+        message: "Open Output Directory"
+        Colors:
+            key: C.LIGHT_PURPLE + C.BOLD
+        func: open_dir(result.CONFIG, "outpath")
