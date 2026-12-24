@@ -1,49 +1,50 @@
 import os, winreg as reg, ctypes
 from menucmd import Menu, Colors as C, MenuColors, ItemColors
+from menucmd.builtins import edit_list
 from macrolibs.typemacros import list_union
 
-
+#==================================================================================
 #Registry locations
 MODES = {
     "user": (reg.HKEY_CURRENT_USER, r"Environment"),
     "sys": (reg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
 }
 
-list_colors = MenuColors(
-    name = C.LIGHT_GRAY + C.BOLD + C.UNDERLINE,
-    key = C.WHITE,
-    message = C.LIGHT_GREEN + C.ITALIC,
-    dash = C.LIGHT_GRAY
-)
-list_exit_colors = ItemColors(
-    key = C.RED + C.BOLD,
-    message = C.DARK_GRAY,
-    dash = C.LIGHT_GRAY
+#==================================================================================
+# Colors
+TEXT_COLOR = C.LIGHT_GRAY
+TITLE_COLOR = TEXT_COLOR + C.BOLD + C.UNDERLINE
+USER_PATH_COLOR = C.LIGHT_GREEN + C.BOLD
+SYSTEM_PATH_COLOR = C.CYAN + C.BOLD
+ERROR_COLOR = C.RED
+
+MODE_COLORS = {"sys": SYSTEM_PATH_COLOR, "user": USER_PATH_COLOR}
+
+LIST_COLORS = MenuColors(
+    name = TITLE_COLOR,
+    message = C.END,
+    dash = USER_PATH_COLOR
 )
 
 #=================================================================================
-# arg_to
+# 'path_menu' arg_to
 #==================================================================================
-
-# path_menu
 def change_name(menu: Menu, arg):
     """Updates name and colors of the menu based on arg"""
-    menu.name = "Edit " + {"sys":"System","user":"User"}[arg] + " Path"
-    key_color = {"sys":C.CYAN+C.BOLD,"user":C.GREEN+C.BOLD}[arg]
-    menu.set_colors(colors=MenuColors(key=key_color))
+    menu.name = "Edit " + {"sys": "System", "user": "User"}[arg] + " Path"
+    key_color = MODE_COLORS[arg]
+    menu.set_colors(colors = MenuColors(key = key_color))
+    LIST_COLORS.key = key_color
     return arg
 
 #==================================================================================
-# Util
-#==================================================================================
-
-def get_path(mode: str) -> list | object:
+def get_path(mode: str) -> list[str] | object:
     """
-    Returns a list of directories in the PATH variable from the registry.
+    Returns a sorted list of directories in the PATH variable from the registry.
     'mode' toggles registry location between user and system.
     """
-    reg_key= None
-    paths  = []
+    reg_key = None
+    paths: list[str] = []
 
     #Change Mode
     mode_data = MODES[mode]
@@ -56,7 +57,7 @@ def get_path(mode: str) -> list | object:
         paths = reg.QueryValueEx(reg_key, "Path")[0].split(os.pathsep)
 
     except Exception as e:
-        print(f"An error occurred: {e}")
+        print(f"{ERROR_COLOR}An error occurred: {e}{C.END}")
 
     finally:
         if reg_key:
@@ -68,18 +69,17 @@ def get_path(mode: str) -> list | object:
     if "" in paths:
         paths.remove("")
 
-    return paths if paths else Menu.escape
+    return list(sorted(paths)) if paths else Menu.escape
 
-
-def show_path(paths: list) -> None:
+#==================================================================================
+def show_path(paths: list[str]) -> None:
     """prints list of directories and PATH"""
     print("\n")
-    for i in paths:
-        print(i)
-    #print("\nPATH=" + os.pathsep.join(paths) + "\n")
+    for path in paths:
+        print(path)
 
-
-def set_path(paths: list, mode: str):
+#==================================================================================
+def set_path(paths: list[str], mode: str):
     """Writes a list of directories to registry PATH variable"""
     #Remove all duplicates (keeps order)
     paths = list_union([[x] for x in paths])
@@ -106,19 +106,19 @@ def set_path(paths: list, mode: str):
         if reg_key:
             reg.CloseKey(reg_key)
 
-
-def add_paths() -> list:
+#==================================================================================
+def add_paths() -> list[str]:
     """
-    Prompts user for directories to add and returns the list.
+    Prompts user for directories to add and returns the sorted list.
     'cwd' for current directory
     '..\\*' for sub directories
     """
-    new_paths = []
+    new_paths: list[str] = []
 
-    print("\n(* for all immediate subdirectories) (non-recursive)")
-    print("('cwd' for current directory)")
+    print(f"\n{TEXT_COLOR + C.ITALIC}(* for all immediate subdirectories) (non-recursive)")
+    print(f"('cwd' for current directory){C.END}")
 
-    while new_path := input("New Path: "):
+    while new_path := input(f"{LIST_COLORS.key}New Path: {C.END}"):
         # Current directory
         if new_path.strip() == "cwd":
             new_paths.append(os.getcwd())
@@ -129,9 +129,9 @@ def add_paths() -> list:
         else:
             new_paths.append(new_path)
 
-    return new_paths
+    return list(sorted(new_paths))
 
-
+#==================================================================================
 def notify_environment_change():
     """Broadcasts the WM_SETTINGCHANGE message to notify the system"""
     HWND_BROADCAST = 0xFFFF

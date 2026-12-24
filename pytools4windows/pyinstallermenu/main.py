@@ -1,4 +1,4 @@
-import subprocess as os
+import os
 from menucmd.dsl import build_menus
 from pytools4windows.pyinstallermenu.utils import *
 

@@ -1,6 +1,5 @@
 import os
 from menucmd.dsl import build_menus
-#from pytools4windows.moviepymenu.utils import *
 
 #==================================================================================
 def main():

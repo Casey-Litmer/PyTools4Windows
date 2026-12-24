@@ -5,6 +5,7 @@ from menucmd import Menu, Colors as C
 from menucmd.cfgutil import HistoryData, DirectoryData, MenuConfig, ConfigColors
 from macrolibs.filemacros import full_walk, get_script_dir
 
+#==================================================================================
 # Colors
 TEXT_COLOR = C.LIGHT_GRAY
 DEFAULT_COLOR = C.LIGHT_GREEN + C.BOLD
